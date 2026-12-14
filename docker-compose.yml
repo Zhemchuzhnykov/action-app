@@ -1,0 +1,154 @@
+# =============================================================================
+#  Run the whole backend in containers:   docker compose up --build
+# =============================================================================
+# 21 containers from ONE image (see Dockerfile), each running one app.
+# Containers find each other by service name on the compose network, so every
+# app gets <NAME>_SERVICE_HOST=<service name> (see libs/contracts/src/services.ts).
+# Only the three HTTP entry points are published to your machine:
+#   http://localhost:3000/docs        public API (api-gateway)
+#   http://localhost:3100/admin/docs  back office (admin-api)
+#   ws://localhost:3200/chat          real-time chat (messaging-service)
+
+x-common: &common
+  image: action-backend:dev
+  restart: unless-stopped
+  environment:
+    # "development" keeps the dev admin account; production requires JWT_SECRET.
+    NODE_ENV: ${NODE_ENV:-development}
+    JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me}
+    TRANSPORT: ${TRANSPORT:-tcp}
+    # RABBITMQ_URL: amqp://rabbitmq:5672   # when TRANSPORT=rmq
+    AUTH_SERVICE_HOST: auth-service
+    USERS_SERVICE_HOST: users-service
+    PROJECTS_SERVICE_HOST: projects-service
+    CASTINGS_SERVICE_HOST: castings-service
+    APPLICATIONS_SERVICE_HOST: applications-service
+    MESSAGING_SERVICE_HOST: messaging-service
+    BOOKMARKS_SERVICE_HOST: bookmarks-service
+    AGGREGATION_SERVICE_HOST: aggregation-service
+    PARSER_SERVICE_HOST: parser-service
+    VERIFICATION_SERVICE_HOST: verification-service
+    MODERATION_SERVICE_HOST: moderation-service
+    REVIEWS_SERVICE_HOST: reviews-service
+    SEARCH_SERVICE_HOST: search-service
+    RECOMMENDATION_SERVICE_HOST: recommendation-service
+    NOTIFICATION_SERVICE_HOST: notification-service
+    PAYMENTS_SERVICE_HOST: payments-service
+    ENTITLEMENTS_SERVICE_HOST: entitlements-service
+    MEDIA_SERVICE_HOST: media-service
+    ANALYTICS_SERVICE_HOST: analytics-service
+
+services:
+  api-gateway:
+    <<: *common
+    build: .
+    command: node dist/apps/api-gateway/main.js
+    ports: ['3000:3000']
+
+  admin-api:
+    <<: *common
+    command: node dist/apps/admin-api/main.js
+    ports: ['3100:3100']
+
+  auth-service:
+    <<: *common
+    command: node dist/apps/auth-service/main.js
+
+  users-service:
+    <<: *common
+    command: node dist/apps/users-service/main.js
+
+  projects-service:
+    <<: *common
+    command: node dist/apps/projects-service/main.js
+
+  castings-service:
+    <<: *common
+    command: node dist/apps/castings-service/main.js
+
+  applications-service:
+    <<: *common
+    command: node dist/apps/applications-service/main.js
+
+  messaging-service:
+    <<: *common
+    command: node dist/apps/messaging-service/main.js
+    ports: ['3200:3200'] # Socket.IO; TCP 4006 stays internal
+
+  bookmarks-service:
+    <<: *common
+    command: node dist/apps/bookmarks-service/main.js
+
+  aggregation-service:
+    <<: *common
+    command: node dist/apps/aggregation-service/main.js
+
+  parser-service:
+    <<: *common
+    command: node dist/apps/parser-service/main.js
+
+  verification-service:
+    <<: *common
+    command: node dist/apps/verification-service/main.js
+
+  moderation-service:
+    <<: *common
+    command: node dist/apps/moderation-service/main.js
+
+  reviews-service:
+    <<: *common
+    command: node dist/apps/reviews-service/main.js
+
+  search-service:
+    <<: *common
+    command: node dist/apps/search-service/main.js
+
+  recommendation-service:
+    <<: *common
+    command: node dist/apps/recommendation-service/main.js
+
+  notification-service:
+    <<: *common
+    command: node dist/apps/notification-service/main.js
+
+  payments-service:
+    <<: *common
+    command: node dist/apps/payments-service/main.js
+
+  entitlements-service:
+    <<: *common
+    command: node dist/apps/entitlements-service/main.js
+
+  media-service:
+    <<: *common
+    command: node dist/apps/media-service/main.js
+
+  analytics-service:
+    <<: *common
+    command: node dist/apps/analytics-service/main.js
+
+  # ---------------------------------------------------------------------------
+  #  Future infrastructure. Uncomment when you connect real adapters:
+  #  - rabbitmq: set TRANSPORT=rmq (and RABBITMQ_URL above) for the event bus
+  #  - postgres: replace the InMemory*Repository classes with database ones
+  #  - redis:    BullMQ job queues, rate-limit storage, Socket.IO adapter
+  # ---------------------------------------------------------------------------
+  # rabbitmq:
+  #   image: rabbitmq:4-management
+  #   ports: ['5672:5672', '15672:15672']
+  #
+  # postgres:
+  #   image: postgres:17
+  #   environment:
+  #     POSTGRES_USER: action
+  #     POSTGRES_PASSWORD: action
+  #     POSTGRES_DB: action
+  #   ports: ['5432:5432']
+  #   volumes: [pgdata:/var/lib/postgresql/data]
+  #
+  # redis:
+  #   image: redis:7
+  #   ports: ['6379:6379']
+
+# volumes:
+#   pgdata:
